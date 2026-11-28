@@ -1,0 +1,13 @@
+{
+  "parameters": [{"name":"team", "in":"query", "required":true, "schema":{"type":"string", "minLength":1, "maxLength":64}, "example":"team_000000000000000000000000000"}],
+  "requestBody": {"required":true, "content": {"application/x-www-form-urlencoded": {
+    "schema": {"type":"object", "properties": {
+      "csrf":{"type":"string", "minLength":1, "maxLength":256},
+      "mode":{"type":"string", "enum":["invite","role","remove","revoke"]},
+      "member_id":{"type":"string", "maxLength":64},
+      "entry_id":{"type":"string", "maxLength":64},
+      "role":{"type":"string", "minLength":1, "maxLength":64}
+    }, "required":["csrf","mode"], "additionalProperties":false},
+    "example":{"csrf":"sample-csrf", "mode":"invite", "member_id":"user_000000000000000000000000001", "role":"technician"}
+  }}}
+}

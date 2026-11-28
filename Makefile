@@ -1,0 +1,8 @@
+PREFIX ?= /usr/local
+TCLSH ?= tclsh9.1
+PACKAGE_DIR = $(DESTDIR)$(PREFIX)/lib/ttrek-web-team0.1.0
+
+.PHONY: install
+install:
+	install -d "$(PACKAGE_DIR)"
+	cp -R pkgIndex.tcl README.md team.tcl library sql schemas templates "$(PACKAGE_DIR)/"
