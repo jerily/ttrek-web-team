@@ -28,7 +28,7 @@ proc ::app::team_pager {workspace filters page_key page more} {
     foreach {direction step show} [list prev -1 [expr {$page > 1}] next 1 [expr {$more && $page < 10000}]] {
         set url {}
         if {$show} {
-            set url [workspace_url $workspace /team [dict replace $filters $page_key [expr {$page + $step}]] {page invite_page}]
+            set url [workspace_url $workspace [package_url ttrek-web-team /team] [dict replace $filters $page_key [expr {$page + $step}]] {page invite_page}]
             if {$page_key eq {invite_page}} {append url #invite-queue}
         }
         dict set links $direction [list S $url]
@@ -64,7 +64,7 @@ proc ::app::team {request params user} {
         set fields [string_fields $row {public_id member_id}]
         dict set fields role [list S [role_label [dict get $row role]]]
         dict set fields expires [list S [day_label [clock format [dict get $row expires_at] -format %Y-%m-%d]]]
-        dict set fields url [list S "/invite/[urlencode [dict get $row public_id]]"]
+        dict set fields url [list S "[package_url ttrek-web-team /invite]/[urlencode [dict get $row public_id]]"]
         lappend invitations [list M $fields]
     }
     set invite_pager [team_pager $workspace $input invite_page $invite_page [expr {[llength $rows] > 20}]]
@@ -81,7 +81,7 @@ proc ::app::team {request params user} {
     dict set fields notice [list S [dict getdef $notices [dict getdef $input done {}] {}]]
     dict set fields member_pager $member_pager
     dict set fields invite_pager $invite_pager
-    return [render team.jinja $fields]
+    return [package_render team.jinja $fields]
 }
 
 # Revoke a pending invitation within its authorized workspace.
@@ -140,7 +140,7 @@ proc ::app::manage_team {request params user} {
             }
         }
     }
-    set url [workspace_url $workspace /team [dict create done $done] {done}]
+    set url [workspace_url $workspace [package_url ttrek-web-team /team] [dict create done $done] {done}]
     if {$done eq {invited}} {append url #invite-queue}
     return [redirect $url]
 }
@@ -159,21 +159,21 @@ proc ::app::pending_invite {id member now} {
 proc ::app::invite {request params user} {
     set id [dict get $params id]
     if {![regexp {^invite_[A-Za-z0-9]{27}$} $id]} {return [respond 404 {Invitation not found.}]}
-    set here "/invite/[urlencode $id]"
-    if {![dict exists $user id]} {return [redirect "/user/login?return_to=[urlencode $here]" 302]}
+    set here "[package_url ttrek-web-team /invite]/[urlencode $id]"
+    if {![dict exists $user id]} {return [redirect "[package_url ttrek-web-user /login]?return_to=[urlencode $here]" 302]}
     set now [clock seconds]
     set invite [pending_invite $id [dict get $user id] $now]
     set fields [dict create page_title {S Invitation} signed_in {BOOL 1} csrf [list S [csrf issue]] \
         is_platform_admin [list BOOL [accounts has_permission app.admin]]]
     if {$invite eq {} || ![dict get $invite available]} {
         dict set fields available {BOOL 0}
-        return [render invite.jinja $fields]
+        return [package_render invite.jinja $fields]
     }
     dict set fields available {BOOL 1}
     dict set fields workspace_name [list S [dict get $invite name]]
     dict set fields role [list S [role_label [dict get $invite role]]]
     dict set fields action [list S $here]
-    return [render invite.jinja $fields]
+    return [package_render invite.jinja $fields]
 }
 
 # Consume one valid invitation and enroll the current account in the same transaction.
