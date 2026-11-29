@@ -29,3 +29,7 @@ Define these procedures in the application’s safe `::app` namespace to overrid
 | `team_home workspace`, `workspace_url workspace path ?values keys?` | Select the destination after joining and build workspace-relative URLs. |
 
 Applications can override the default `base.jinja`, `site.jinja`, and `team-navigation.jinja` layouts and the `page_fields` and `workspace_home` procedures. Apps can also reuse the membership operations with their own routes and views. The schema accepts application-defined role names.
+
+## Generated app handlers
+
+Read the package’s command signatures, permissions, and examples in the [handler command reference](docs/ttrek-web-team.md).
