@@ -1,0 +1,33 @@
+{
+  "requestBody": {
+    "required": true,
+    "content": {
+      "application/x-www-form-urlencoded": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "csrf": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "required": [
+            "csrf",
+            "code"
+          ],
+          "additionalProperties": false
+        },
+        "example": {
+          "csrf": "sample-csrf",
+          "code": "1234-5678-9ABC"
+        }
+      }
+    }
+  }
+}
