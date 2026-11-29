@@ -7,11 +7,11 @@
     {% if available %}
     <h1 id="invite-title">Join {{ workspace_name }}?</h1>
     <p>You’ve been invited to this private workspace as <strong>{{ role }}</strong>. Accept to join this workspace.</p>
-    <form class="inline-actions" method="post" action="{{ action }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-primary" type="submit">Accept invitation <img src="/_ttrek/lucide/arrow-right.svg" width="17" height="17" alt=""></button><a class="button button-quiet" href="/workspaces">Not now</a></form>
+    <form class="inline-actions" method="post" action="{{ action }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-primary" type="submit">Accept invitation <img src="/_ttrek/lucide/arrow-right.svg" width="17" height="17" alt=""></button><a class="button button-quiet" href="{{ workspace_home }}">Not now</a></form>
     {% else %}
     <h1 id="invite-title">This invitation isn’t available</h1>
     <p>It may have expired, been revoked, be for another account, or belong to a workspace that’s currently closed.</p>
-    <a class="button button-primary" href="/workspaces">Back to Workspaces</a>
+    <a class="button button-primary" href="{{ workspace_home }}">Back to Workspaces</a>
     {% endif %}
   </section>
 </div>

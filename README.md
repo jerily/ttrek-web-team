@@ -1,10 +1,21 @@
 # ttrek-web-team
 
-This private Tcl package supplies safe handler modules, a tpersist schema, roster and invitation pages, and OpenAPI request schemas. Load the package in a trusted launcher. Its resources are under `$::ttrek::web::team::root`. Install the SQL once and load the Tcl modules in the application's handler interpreter. Example SAAS demonstrates the composition in `standalone.tcl`.
+Mount this package with accounts in an application's `app.json`.
+
+```json
+"mounts": [
+  {"package": "ttrek-web-user", "prefix": "/user"},
+  {"package": "ttrek-web-team", "prefix": "/people"}
+]
+```
+
+The roster is at `/people/team?team=WORKSPACE_ID` and invite links are at `/people/invite/:id`. Mount at `/` for `/team` and `/invite/:id`. The package manifest owns the methods, access checks and request schemas for all four routes. The hosted runtime loads its safe Tcl modules, SQL and templates. Standalone launchers call `::ttrek::web::team::mount -prefix /people` to get the package root and planned routes, and run the handlers in the app's safe interpreter.
+
+After your workspace creation handler authorizes and creates a workspace, call `::app::enroll_workspace $workspace $user owner` in that transaction. The default policy checks active memberships, reserves invitations and roster changes for owners, and offers member and viewer roles.
 
 Each workspace has active memberships keyed by workspace and account ID. Owner-only actions issue or revoke seven-day, recipient-bound invitations, change roles and deactivate members. Accepting a pending invitation uses a conditional update in the same request transaction as enrollment. Reissuing an invitation invalidates the old link.
 
-The application supplies these policy and presentation procedures in `::app`:
+Define these procedures in the application’s safe `::app` namespace to override the defaults.
 
 | Procedure | Contract |
 | --- | --- |
@@ -15,4 +26,4 @@ The application supplies these policy and presentation procedures in `::app`:
 | `team_roster_query` | Return a query selecting active members with `public_id`, `role`, and `name`, filtered on the `:workspace` parameter. Display names can come from an app directory or the member ID. |
 | `team_home workspace`, `workspace_url workspace path ?values keys?` | Select the destination after joining and build workspace-relative URLs. |
 
-The page handlers use the app's shared `scoped`, `page_fields`, `string_fields`, `day_label`, and `initials` helpers and its base, site and team-navigation templates. Apps can also reuse the membership operations with their own routes and views. The schema accepts application-defined role names.
+Applications can override the default `base.jinja`, `site.jinja`, and `team-navigation.jinja` layouts and the `page_fields` and `workspace_home` procedures. Apps can also reuse the membership operations with their own routes and views. The schema accepts application-defined role names.
