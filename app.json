@@ -2,6 +2,11 @@
   "format": "ttrek-web-app/1",
   "package": "ttrek-web-team",
   "summary": "Workspace team membership and invitations.",
+  "safeInterp": {
+    "command": "team",
+    "target": "::ttrek::web::team::safe_interp_team",
+    "binding": "instances"
+  },
   "mount": {
     "command": "::ttrek::web::team::mount",
     "prefix": {
@@ -9,10 +14,7 @@
       "default": "/",
       "allowRoot": true
     },
-    "docs": "README.md",
-    "safeInterpCommand": "invitation",
-    "safeInterpBinding": "instances",
-    "safeInterpTarget": "::ttrek::web::team::invitation"
+    "docs": "README.md"
   },
   "inputs": {},
   "router": {
@@ -82,7 +84,7 @@
       ],
       "path": "/team",
       "handler": [
-        "::app::team"
+        "::app::team_handler"
       ],
       "access": {
         "signedIn": true

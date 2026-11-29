@@ -37,7 +37,7 @@ proc ::app::team_pager {workspace filters page_key page more} {
 }
 
 # Show the owner active members and unexpired, dismissible invitations for this team.
-proc ::app::team {request params user} {
+proc ::app::team_handler {request params user} {
     set scope [owner_scope $request $user]
     if {$scope eq {}} {return [owner_denied $request $user]}
     set workspace [dict get $scope workspace_id]
@@ -119,13 +119,13 @@ proc ::app::manage_team {request params user} {
                 }
             }
             if {[llength $recent] >= 20} {return [respond 409 {The invitation limit for this workspace has been reached. Try again later.}]}
-            set credential [invitation issue $address]
+            set credential [team invitation issue $address]
             set code [dict get $credential code]
             set values [dict create public_id [public_id invite] role $role state pending issued_at $now \
                 code_hash [dict get $credential digest] expires_at [clock add $now 7 days]]
             set q [persist db_values [persist db_insert team_invites] [dict merge $values [dict create workspace_id $workspace member_id $address]]]
             persist db_execute [persist db_on_conflict $q {workspace_id member_id} $values]
-            set location [dict get [invitation context] url]
+            set location [dict get [team invitation context] url]
             set name [string trim [regsub -all {[^[:alnum:] _'-]} [string range [dict get $scope name] 0 79] { }]]
             email send $address {Workspace invitation} "You have been invited to join the workspace '$name' as [role_label $role].\n\nSign in with this email address at $location and enter $code to join. This code expires in seven days."
             set done invited
@@ -224,8 +224,8 @@ proc ::app::enter_invitation {request params user} {
 proc ::app::redeem_invitation {request params user} {
     set body [dict get $request input body]
     if {![csrf verify [dict get $body csrf]]} {return [respond 403 {Reload the invitation form and try again.}]}
-    if {![dict get [invitation context] verified]} {return [respond 403 {Verify your email address before joining a workspace.}]}
-    set digest [invitation digest [dict get $body code]]
+    if {![dict get [team invitation context] verified]} {return [respond 403 {Verify your email address before joining a workspace.}]}
+    set digest [team invitation digest [dict get $body code]]
     set invalid {This invitation is unavailable for this account. Check the code and the address it was sent to.}
     if {$digest eq {}} {return [respond 404 $invalid]}
     set now [clock seconds]
@@ -246,4 +246,19 @@ proc ::app::redeem_invitation {request params user} {
     if {![dict get [persist db_execute $q -params $params] rowcount]} {return [respond 404 $invalid]}
     enroll_workspace $workspace $user [dict get $invite role]
     return [redirect [team_home $workspace]]
+}
+
+# Apply the same owner/member policy as the corresponding workspace routes.
+proc ::app::team_command {request user operation workspace {page 1}} {
+    dict set request input query team $workspace
+    if {$operation eq "membership"} {
+        set scope [workspace_scope $request $user]
+        if {$scope eq {} || [dict get $scope workspace_id] ne $workspace} {throw {TTREK DATA 403} "Workspace access required."}
+        return [dict filter $scope key workspace_id role person_id]
+    }
+    set scope [owner_scope $request $user]
+    if {$scope eq {} || [dict get $scope workspace_id] ne $workspace} {throw {TTREK DATA 403} "Workspace owner access required."}
+    if {![string is integer -strict $page] || $page < 1 || $page > 10000} {throw {TTREK DATA 422} "Invalid roster page."}
+    set q [persist db_offset [persist db_limit [team_roster_query] 20] [expr {($page-1)*20}]]
+    return [dict get [persist db_execute $q -params [dict create workspace $workspace]] rows]
 }

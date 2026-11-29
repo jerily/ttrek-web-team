@@ -9,7 +9,7 @@ proc ::ttrek::web::team::invite_context {origin user} {
     return [dict create origin $origin email $email]
 }
 
-proc ::ttrek::web::team::invitation {prefix member services operation args} {
+proc ::ttrek::web::team::safe_interp_invitation {prefix member services operation args} {
     if {$member eq {} || ![dict exists $services default]} {error "Sign in to use an invitation."}
     set context [{*}[dict get $services default]]
     set address [dict get $context email]
@@ -33,7 +33,20 @@ proc ::ttrek::web::team::invitation {prefix member services operation args} {
     }
 }
 
-proc ::ttrek::web::team::invitation_sample {prefix writable} {
+proc ::ttrek::web::team::safe_interp_team_sample {prefix writable} {
     return [dict create origin https://example.invalid email member@example.invalid]
 }
-package provide ttrek-web-team::handler 1.0
+# Route packages use the safe app's own policy callbacks and persistence broker.
+proc ::ttrek::web::team::safe_interp_team {prefix member services operation args} {
+    if {$operation eq "invitation"} {
+        if {[dict exists $services invitation]} {tailcall {*}[dict get $services invitation] {*}$args}
+        tailcall safe_interp_invitation $prefix $member $services {*}$args
+    }
+    if {$operation ni {roster membership}} {throw {TTREK DATA 422} "Unknown team operation."}
+    if {($operation eq "membership" && [llength $args] != 1) || ($operation eq "roster" && [llength $args] ni {1 2})} {
+        throw {TTREK DATA 422} "Expected team membership workspace or team roster workspace ?page?."
+    }
+    if {$member eq {} || ![dict exists $services workspace]} {throw {TTREK DATA 403} "Team access required."}
+    tailcall {*}[dict get $services workspace] $operation {*}$args
+}
+package provide ttrek-web-team::handler 1.1
