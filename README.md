@@ -9,11 +9,13 @@ Mount this package with accounts in an application's `app.json`.
 ]
 ```
 
-The roster is at `/people/team?team=WORKSPACE_ID` and invite links are at `/people/invite/:id`. Mount at `/` for `/team` and `/invite/:id`. The package manifest owns the methods, access checks and request schemas for all four routes. The hosted runtime loads its safe Tcl modules, SQL and templates. Standalone launchers call `::ttrek::web::team::mount -prefix /people` to get the package root and planned routes, and run the handlers in the app's safe interpreter.
+The roster is at `/people/team?team=WORKSPACE_ID` and invite links are at `/people/invite/:id`. Mount at `/` for `/team` and `/invite/:id`. The package manifest owns the methods, access checks and request schemas for all six routes. The hosted runtime loads its safe Tcl modules, SQL and templates. Standalone launchers call `::ttrek::web::team::mount -prefix /people` to get the package root and planned routes, and run the handlers in the app's safe interpreter.
 
 After your workspace creation handler authorizes and creates a workspace, call `::app::enroll_workspace $workspace $user owner` in that transaction. The default policy checks active memberships, reserves invitations and roster changes for owners, and offers member and viewer roles.
 
-Each workspace has active memberships keyed by workspace and account ID. Owner-only actions issue or revoke seven-day, recipient-bound invitations, change roles and deactivate members. Accepting a pending invitation uses a conditional update in the same request transaction as enrollment. Reissuing an invitation invalidates the old link.
+To send invitations, mount `ttrek-web-mail-sender` alongside accounts and the team package. Owners invite by email and choose a role. The recipient can create an account after the email arrives. Sign in with the verified destination address and enter the code at `/people/invite`. Codes are single-use, expire in seven days, and rotate on resend. The limits are one send per address per minute and 20 distinct recipients per workspace per hour. Existing account-ID links can still be accepted until they expire.
+
+The trusted host binds the package’s `invitation` command with the configured origin and the current account record. It generates codes from cryptographically random bytes, stores their digests and queues delivery through `email send`. Memberships continue to use stable account IDs.
 
 Define these procedures in the application’s safe `::app` namespace to override the defaults.
 

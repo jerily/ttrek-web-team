@@ -4,3 +4,4 @@ package ifneeded ttrek-web-team::manifest 0.1.0 [list apply {{dir} {
     ::ttrek::web::core::register ttrek-web-team $dir
     package provide ttrek-web-team::manifest 0.1.0
 }} $dir]
+package ifneeded ttrek-web-team::handler 1.0 [list source [file join $dir invitation.tcl]]

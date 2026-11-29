@@ -9,7 +9,10 @@
       "default": "/",
       "allowRoot": true
     },
-    "docs": "README.md"
+    "docs": "README.md",
+    "safeInterpCommand": "invitation",
+    "safeInterpBinding": "instances",
+    "safeInterpTarget": "::ttrek::web::team::invitation"
   },
   "inputs": {},
   "router": {
@@ -134,6 +137,34 @@
       },
       "operations": {
         "POST": "schemas/accept-invite.json"
+      }
+    },
+    {
+      "id": "invite.code",
+      "summary": "Enter an emailed invitation code.",
+      "methods": [
+        "GET"
+      ],
+      "path": "/invite",
+      "handler": [
+        "::app::enter_invitation"
+      ]
+    },
+    {
+      "id": "invite.redeem",
+      "summary": "Join with a code sent to the signed-in member’s verified email.",
+      "methods": [
+        "POST"
+      ],
+      "path": "/invite",
+      "handler": [
+        "::app::redeem_invitation"
+      ],
+      "access": {
+        "signedIn": true
+      },
+      "operations": {
+        "POST": "schemas/redeem-invitation.json"
       }
     }
   ]

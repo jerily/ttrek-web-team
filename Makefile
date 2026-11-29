@@ -5,4 +5,4 @@ PACKAGE_DIR = $(DESTDIR)$(PREFIX)/lib/ttrek-web-team0.1.0
 .PHONY: install
 install:
 	install -d "$(PACKAGE_DIR)"
-	cp -R pkgIndex.tcl app.json defaults README.md team.tcl library sql schemas templates "$(PACKAGE_DIR)/"
+	cp -R pkgIndex.tcl app.json defaults README.md team.tcl invitation.tcl library sql schemas templates "$(PACKAGE_DIR)/"
