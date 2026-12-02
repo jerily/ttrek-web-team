@@ -1,48 +1,48 @@
-{% extends "base.jinja" %}
-{% block content %}
-  <header class="page-heading"><div><span class="eyebrow">WORKSPACE SETTINGS</span><h1>Team members</h1><p>Invite people to {{ workspace_name }} and control what they can do here.</p></div><span class="workspace-badge"><img src="/_ttrek/lucide/shield-check.svg" width="16" height="16" alt=""> Owner only</span></header>
+{% extends "layout-base.jinja" %}
+{% block content %}{% include "widgets.jinja" %}
+  <header class="page-heading"><div><span class="eyebrow">{{ widget("team_ui:workspace_settings") }}</span><h1>{{ widget("team_ui:team_members") }}</h1><p>{{ widget("team_ui:invite_people_to_workspace_name_and_control_what_they") | replace("%workspace_name%", workspace_name | e) }}</p></div><span class="workspace-badge"><img src="/_ttrek/lucide/shield-check.svg" width="16" height="16" alt=""> {{ widget("team_ui:owner_only") }}</span></header>
   {% include "team-navigation.jinja" %}
   {% if notice %}<p class="notice" role="status"><img src="/_ttrek/lucide/circle-check.svg" width="18" height="18" alt="">{{ notice }}</p>{% endif %}
   <div class="team-grid">
     <section class="panel" aria-labelledby="team-roster">
-      <header class="panel-head"><span class="heading-icon theme-purple"><img src="/_ttrek/lucide/users-round.svg" width="21" height="21" alt=""></span><div><h2 id="team-roster">Active members</h2><p>Changes take effect on the member’s next request.</p></div></header>
+      <header class="panel-head"><span class="heading-icon theme-purple"><img src="/_ttrek/lucide/users-round.svg" width="21" height="21" alt=""></span><div><h2 id="team-roster">{{ widget("team_ui:active_members") }}</h2><p>{{ widget("team_ui:changes_take_effect_on_the_member_s_next_request") }}</p></div></header>
       <ul class="workspace-list member-list">
         {% for member in members %}<li>
           <span class="avatar" aria-hidden="true">{{ member.initials }}</span><div class="workspace-list-name"><strong>{{ member.name }}</strong><span>{{ member.role_label }}</span></div>
-          {% if member.role == 'owner' %}<span class="access-pill state-approved">Workspace owner</span>
+          {% if member.role == 'owner' %}<span class="access-pill state-approved">{{ widget("team_ui:workspace_owner") }}</span>
           {% else %}<div class="member-actions">
             <form method="post" action="{{ team_prefix }}/team{{ team_query }}">
               <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="role"><input type="hidden" name="entry_id" value="{{ member.public_id }}">
-              <label for="role-{{ loop.index }}" class="sr-only">Access for {{ member.name }}</label><select id="role-{{ loop.index }}" name="role">{% for role in roles %}<option value="{{ role.id }}"{% if member.role == role.id %} selected{% endif %}>{{ role.label }}</option>{% endfor %}</select>
-              <button class="button button-small button-quiet" type="submit">Save role</button>
+              <label for="role-{{ loop.index }}" class="sr-only">{{ widget("team_ui:access_for_name") | replace("%name%", member.name | e) }}</label><select id="role-{{ loop.index }}" name="role">{% for role in roles %}<option value="{{ role.id }}"{% if member.role == role.id %} selected{% endif %}>{{ role.label }}</option>{% endfor %}</select>
+              <button class="button button-small button-quiet" type="submit">{{ widget("team_ui:save_role") }}</button>
             </form>
-            <form method="post" action="{{ team_prefix }}/team{{ team_query }}" data-confirm="Remove this member’s access to the workspace?">
+            <form method="post" action="{{ team_prefix }}/team{{ team_query }}" data-confirm="{{ widget("team_ui:remove_this_member_s_access_to_the_workspace") }}">
               <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="remove"><input type="hidden" name="entry_id" value="{{ member.public_id }}">
-              <button class="button button-small button-danger" type="submit" aria-label="Remove {{ member.name }}">Remove</button>
+              <button class="button button-small button-danger" type="submit" aria-label="{{ widget("team_ui:remove_name") | replace("%name%", member.name | e) }}">{{ widget("team_ui:remove") }}</button>
             </form>
           </div>{% endif %}
-        </li>{% else %}<li class="muted">No members on this page.</li>{% endfor %}
+        </li>{% else %}<li class="muted">{{ widget("team_ui:no_members_on_this_page") }}</li>{% endfor %}
       </ul>
-      {% if member_pager.prev or member_pager.next %}<nav class="pager" aria-label="Member pages">{% if member_pager.prev %}<a class="button button-small button-quiet" href="{{ member_pager.prev }}">Previous</a>{% endif %}{% if member_pager.next %}<a class="button button-small button-quiet" href="{{ member_pager.next }}">Next</a>{% endif %}</nav>{% endif %}
+      {% if member_pager.prev or member_pager.next %}<nav class="pager" aria-label="{{ widget("team_ui:member_pages") }}">{% if member_pager.prev %}<a class="button button-small button-quiet" href="{{ member_pager.prev }}">{{ widget("team_ui:previous") }}</a>{% endif %}{% if member_pager.next %}<a class="button button-small button-quiet" href="{{ member_pager.next }}">{{ widget("team_ui:next") }}</a>{% endif %}</nav>{% endif %}
     </section>
     <section class="panel onboarding-panel" aria-labelledby="invite-heading">
-      <header class="panel-head"><span class="heading-icon theme-blue"><img src="/_ttrek/lucide/mail.svg" width="21" height="21" alt=""></span><div><h2 id="invite-heading">Invite teammate</h2><p>Send a private invitation that only their account can accept.</p></div></header>
+      <header class="panel-head"><span class="heading-icon theme-blue"><img src="/_ttrek/lucide/mail.svg" width="21" height="21" alt=""></span><div><h2 id="invite-heading">{{ widget("team_ui:invite_teammate") }}</h2><p>{{ widget("team_ui:send_a_private_invitation_that_only_their_account_can") }}</p></div></header>
       {% if mail_enabled %}<form method="post" action="{{ team_prefix }}/team{{ team_query }}" class="panel-body form-stack">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="invite">
-        <label class="field" for="invite-account">Teammate email<input id="invite-account" type="email" name="email" autocomplete="email" maxlength="254" required></label>
-        <label class="field" for="invite-role">Access level<select id="invite-role" name="role" required>{% for role in roles %}<option value="{{ role.id }}">{{ role.label }}</option>{% endfor %}</select></label>
-        <button class="button button-primary" type="submit">Email invitation <img src="/_ttrek/lucide/arrow-right.svg" width="16" height="16" alt=""></button>
-        <p class="muted small-copy">The code expires in seven days. Sending another replaces the previous code.</p>
-      </form>{% else %}<p class="panel-body">Email invitations are unavailable.</p>{% endif %}
+        <label class="field" for="invite-account">{{ widget("team_ui:teammate_email") }}<input id="invite-account" type="email" name="email" autocomplete="email" maxlength="254" required></label>
+        <label class="field" for="invite-role">{{ widget("team_ui:access_level") }}<select id="invite-role" name="role" required>{% for role in roles %}<option value="{{ role.id }}">{{ role.label }}</option>{% endfor %}</select></label>
+        <button class="button button-primary" type="submit">{{ widget("team_ui:email_invitation") }} <img src="/_ttrek/lucide/arrow-right.svg" width="16" height="16" alt=""></button>
+        <p class="muted small-copy">{{ widget("team_ui:the_code_expires_in_seven_days_sending_another_replaces") }}</p>
+      </form>{% else %}<p class="panel-body">{{ widget("team_ui:email_invitations_are_unavailable") }}</p>{% endif %}
     </section>
   </div>
   <section class="panel pending-panel" id="invite-queue" aria-labelledby="pending-heading">
-    <header class="panel-head"><span class="heading-icon theme-blue"><img src="/_ttrek/lucide/mail.svg" width="21" height="21" alt=""></span><div><h2 id="pending-heading">Pending invitations</h2><p>Revoke an invitation before it’s accepted.</p></div></header>
+    <header class="panel-head"><span class="heading-icon theme-blue"><img src="/_ttrek/lucide/mail.svg" width="21" height="21" alt=""></span><div><h2 id="pending-heading">{{ widget("team_ui:pending_invitations") }}</h2><p>{{ widget("team_ui:revoke_an_invitation_before_it_s_accepted") }}</p></div></header>
     {% if invitations %}<ul class="workspace-list">{% for invite in invitations %}<li class="invite-row">
-      <div class="workspace-list-name"><code>{{ invite.member_id }}</code><span>{{ invite.role }} · Expires {{ invite.expires }} UTC</span></div>
-      <div class="inline-actions"><form method="post" action="{{ team_prefix }}/team{{ team_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="revoke"><input type="hidden" name="entry_id" value="{{ invite.public_id }}"><button class="button button-small button-quiet" type="submit">Revoke</button></form>
+      <div class="workspace-list-name"><code>{{ invite.member_id }}</code><span>{{ widget("team_ui:role_expires_expires_utc") | replace("%role%", invite.role | e) | replace("%expires%", invite.expires | e) }}</span></div>
+      <div class="inline-actions"><form method="post" action="{{ team_prefix }}/team{{ team_query }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="mode" value="revoke"><input type="hidden" name="entry_id" value="{{ invite.public_id }}"><button class="button button-small button-quiet" type="submit">{{ widget("team_ui:revoke") }}</button></form>
       </div>
-    </li>{% endfor %}</ul>{% else %}<p class="panel-body muted">No pending invitations.</p>{% endif %}
-    {% if invite_pager.prev or invite_pager.next %}<nav class="pager" aria-label="Invitation pages">{% if invite_pager.prev %}<a class="button button-small button-quiet" href="{{ invite_pager.prev }}">Previous</a>{% endif %}{% if invite_pager.next %}<a class="button button-small button-quiet" href="{{ invite_pager.next }}">Next</a>{% endif %}</nav>{% endif %}
+    </li>{% endfor %}</ul>{% else %}<p class="panel-body muted">{{ widget("team_ui:no_pending_invitations") }}</p>{% endif %}
+    {% if invite_pager.prev or invite_pager.next %}<nav class="pager" aria-label="{{ widget("team_ui:invitation_pages") }}">{% if invite_pager.prev %}<a class="button button-small button-quiet" href="{{ invite_pager.prev }}">{{ widget("team_ui:previous") }}</a>{% endif %}{% if invite_pager.next %}<a class="button button-small button-quiet" href="{{ invite_pager.next }}">{{ widget("team_ui:next") }}</a>{% endif %}</nav>{% endif %}
   </section>
 {% endblock %}

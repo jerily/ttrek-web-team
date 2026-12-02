@@ -8,7 +8,8 @@
     "TCL"
   ],
   "dependencies": {
-    "ttrek-web-adapters": "^0.1.15",
+    "ttrek-web-i18n": "^0.1.5",
+    "ttrek-web-adapters": "^0.1.18",
     "thashlib": "^0.1.1"
   },
   "build": {
