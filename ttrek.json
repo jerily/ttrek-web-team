@@ -1,6 +1,6 @@
 {
   "name": "ttrek-web-team",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "UNLICENSED",
   "description": "Workspace-scoped memberships, roles and expiring account invitations.",
   "url": "https://github.com/jerily/ttrek-web-team",
@@ -8,7 +8,7 @@
     "TCL"
   ],
   "dependencies": {
-    "ttrek-web-adapters": "^0.1.14",
+    "ttrek-web-adapters": "^0.1.15",
     "thashlib": "^0.1.1"
   },
   "build": {

@@ -181,7 +181,7 @@ proc ::app::invite {request params user} {
     set now [clock seconds]
     set invite [pending_invite $id [dict get $user id] $now]
     set fields [dict create page_title {S Invitation} signed_in {BOOL 1} csrf [list S [csrf issue]] \
-        is_platform_admin [list BOOL [accounts has_permission app.admin]]]
+        is_platform_admin [list BOOL [accounts has_permission platform.manage]]]
     if {$invite eq {} || ![dict get $invite available]} {
         dict set fields available {BOOL 0}
         return [package_render invite.jinja $fields]
