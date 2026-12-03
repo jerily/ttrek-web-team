@@ -1,7 +1,7 @@
 namespace eval ::ttrek::web::team {
     variable root [file dirname [file normalize [info script]]]
 }
-package require ttrek-web-team::manifest 0.1.4
+package require ttrek-web-team::manifest 0.1.5
 
 # Keep operation schemas and access rules alongside the planned method and path.
 proc ::ttrek::web::team::handler_mount {package prefix} {
@@ -23,4 +23,4 @@ proc ::ttrek::web::team::mount {args} {
     return [::ttrek::web::team::handler_mount ttrek-web-team [dict get $options -prefix]]
 }
 
-package provide ttrek-web-team 0.1.4
+package provide ttrek-web-team 0.1.5

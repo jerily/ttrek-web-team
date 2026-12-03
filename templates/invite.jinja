@@ -1,13 +1,14 @@
 {% extends "layout-site.jinja" %}
-{% block content %}{% include "widgets.jinja" %}
+{% block content %}
+{% include "icons.jinja" %}{% include "widgets.jinja" %}
 <div class="site-width invite-layout">
   <section class="panel invite-card" aria-labelledby="invite-title">
-    <span class="heading-icon theme-purple"><img src="/_ttrek/lucide/mail.svg" width="24" height="24" alt=""></span>
+    <span class="heading-icon theme-purple"><img src="{{ icon_url('lucide/mail') }}" width="24" height="24" alt=""></span>
     <span class="eyebrow">{{ widget("team_ui:workspace_invitation") }}</span>
     {% if available %}
     <h1 id="invite-title">{{ widget("team_ui:join_workspace_name") | replace("%workspace_name%", workspace_name | e) }}</h1>
     <p>{{ widget("team_ui:you_ve_been_invited_to_this_private_workspace_as") }} <strong>{{ role }}</strong>{{ widget("team_ui:accept_to_join_this_workspace") }}</p>
-    <form class="inline-actions" method="post" action="{{ action }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-primary" type="submit">{{ widget("team_ui:accept_invitation") }} <img src="/_ttrek/lucide/arrow-right.svg" width="17" height="17" alt=""></button><a class="button button-quiet" href="{{ workspace_home }}">{{ widget("team_ui:not_now") }}</a></form>
+    <form class="inline-actions" method="post" action="{{ action }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-primary" type="submit">{{ widget("team_ui:accept_invitation") }} <img src="{{ icon_url('lucide/arrow-right') }}" width="17" height="17" alt=""></button><a class="button button-quiet" href="{{ workspace_home }}">{{ widget("team_ui:not_now") }}</a></form>
     {% else %}
     <h1 id="invite-title">{{ widget("team_ui:this_invitation_isn_t_available") }}</h1>
     <p>{{ widget("team_ui:it_may_have_expired_been_revoked_be_for_another") }}</p>
