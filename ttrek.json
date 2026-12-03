@@ -1,6 +1,6 @@
 {
   "name": "ttrek-web-team",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "UNLICENSED",
   "description": "Workspace-scoped memberships, roles and expiring account invitations.",
   "url": "https://github.com/jerily/ttrek-web-team",

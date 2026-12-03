@@ -1,7 +1,8 @@
 {% extends "layout-site.jinja" %}
 {% block content %}
+<link rel="stylesheet" href="{{ team_prefix }}/_assets/team.css">
 {% include "icons.jinja" %}{% include "widgets.jinja" %}
-<div class="site-width invite-layout">
+<div class="ttrek-team site-width invite-layout">
   <section class="panel invite-card" aria-labelledby="invite-title">
     <span class="heading-icon theme-purple"><img src="{{ icon_url('lucide/mail') }}" width="24" height="24" alt=""></span>
     <span class="eyebrow">{{ widget("team_ui:workspace_invitation") }}</span>

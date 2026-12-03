@@ -1,6 +1,8 @@
 {% extends "layout-base.jinja" %}
 {% block content %}
+<link rel="stylesheet" href="{{ team_prefix }}/_assets/team.css">
 {% include "icons.jinja" %}{% include "widgets.jinja" %}
+<div class="ttrek-team">
   <header class="page-heading"><div><span class="eyebrow">{{ widget("team_ui:workspace_settings") }}</span><h1>{{ widget("team_ui:team_members") }}</h1><p>{{ widget("team_ui:invite_people_to_workspace_name_and_control_what_they") | replace("%workspace_name%", workspace_name | e) }}</p></div><span class="workspace-badge"><img src="{{ icon_url('lucide/shield-check') }}" width="16" height="16" alt=""> {{ widget("team_ui:owner_only") }}</span></header>
   {% include "team-navigation.jinja" %}
   {% if notice %}<p class="notice" role="status"><img src="{{ icon_url('lucide/circle-check') }}" width="18" height="18" alt="">{{ notice }}</p>{% endif %}
@@ -46,4 +48,5 @@
     </li>{% endfor %}</ul>{% else %}<p class="panel-body muted">{{ widget("team_ui:no_pending_invitations") }}</p>{% endif %}
     {% if invite_pager.prev or invite_pager.next %}<nav class="pager" aria-label="{{ widget("team_ui:invitation_pages") }}">{% if invite_pager.prev %}<a class="button button-small button-quiet" href="{{ invite_pager.prev }}">{{ widget("team_ui:previous") }}</a>{% endif %}{% if invite_pager.next %}<a class="button button-small button-quiet" href="{{ invite_pager.next }}">{{ widget("team_ui:next") }}</a>{% endif %}</nav>{% endif %}
   </section>
+</div>
 {% endblock %}

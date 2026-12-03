@@ -92,6 +92,21 @@ proc ::app::revoke_team_invite {workspace id} {
     return [dict get [persist db_execute $q -params [dict create workspace $workspace id $id]] rowcount]
 }
 
+# The host supplies the credential command and the request-scoped mail sender.
+proc ::app::issue_team_invitation {address {name {}} {role {}}} {
+    if {![llength [info commands ::email]]} {throw {TTREK DATA 403} [package_text ttrek-web-team email_invitations_are_unavailable]}
+    set address [string tolower [string trim $address]]
+    set credential [invitation issue $address]
+    set fields [list %location% [dict get [invitation context] url] %code% [dict get $credential code]]
+    set key invitation_email_body
+    if {$role ne {}} {
+        set key you_have_been_invited_to_join_the_workspace_name
+        lappend fields %name% $name %role% $role
+    }
+    email send $address [package_text ttrek-web-team workspace_invitation_2] [package_text ttrek-web-team $key $fields]
+    return $credential
+}
+
 # Create invitations and update access; no submitted mode can grant or remove ownership.
 proc ::app::manage_team {request params user} {
     set scope [owner_scope $request $user]
@@ -120,16 +135,12 @@ proc ::app::manage_team {request params user} {
                 }
             }
             if {[llength $recent] >= 20} {return [respond 409 [package_text ttrek-web-team the_invitation_limit_for_this_workspace_has_been_reached]]}
-            set credential [team invitation issue $address]
-            set code [dict get $credential code]
+            set name [string trim [regsub -all {[^[:alnum:] _'-]} [string range [dict get $scope name] 0 79] { }]]
+            set credential [issue_team_invitation $address $name [role_label $role]]
             set values [dict create public_id [public_id invite] role $role state pending issued_at $now \
                 code_hash [dict get $credential digest] expires_at [clock add $now 7 days]]
             set q [persist db_values [persist db_insert team_invites] [dict merge $values [dict create workspace_id $workspace member_id $address]]]
             persist db_execute [persist db_on_conflict $q {workspace_id member_id} $values]
-            set location [dict get [team invitation context] url]
-            set name [string trim [regsub -all {[^[:alnum:] _'-]} [string range [dict get $scope name] 0 79] { }]]
-            email send $address [package_text ttrek-web-team workspace_invitation_2] [package_text ttrek-web-team you_have_been_invited_to_join_the_workspace_name \
-                [list %name% $name %role% [role_label $role] %location% $location %code% $code]]
             set done invited
         }
         revoke {
@@ -252,6 +263,7 @@ proc ::app::redeem_invitation {request params user} {
 
 # Apply the same owner/member policy as the corresponding workspace routes.
 proc ::app::team_command {request user operation workspace {page 1}} {
+    if {$operation eq "issue_invitation"} {tailcall issue_team_invitation $workspace}
     dict set request input query team $workspace
     if {$operation eq "membership"} {
         set scope [workspace_scope $request $user]

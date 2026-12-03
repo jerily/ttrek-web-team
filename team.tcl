@@ -1,7 +1,7 @@
 namespace eval ::ttrek::web::team {
     variable root [file dirname [file normalize [info script]]]
 }
-package require ttrek-web-team::manifest 0.1.5
+package require ttrek-web-team::manifest 0.1.6
 
 # Keep operation schemas and access rules alongside the planned method and path.
 proc ::ttrek::web::team::handler_mount {package prefix} {
@@ -14,7 +14,20 @@ proc ::ttrek::web::team::handler_mount {package prefix} {
     foreach route [dict get $plan routes] {
         lappend routes [dict merge [dict get $declarations [dict get $route id]] $route]
     }
-    return [dict create root [::ttrek::web::core::directory $package] routes $routes]
+    set root [::ttrek::web::core::directory $package]
+    set stylesheets {}
+    foreach file [glob -nocomplain -types f -directory [file join $root assets] *.css] {
+        set path "[string trimright $prefix /]/_assets/[file tail $file]"
+        dict set stylesheets $path [list ::ttrek::web::team::stylesheet $file]
+    }
+    return [dict create root $root routes $routes stylesheets $stylesheets]
+}
+
+# The mount binds a package file to each exact URL when it plans the routes.
+proc ::ttrek::web::team::stylesheet {file request context params} {
+    set body {}
+    if {[dict get $request method] eq "GET"} {set body [::ttrek::web::core::read_text $file]}
+    return [::ttrek::web::core::response 200 $body text/css]
 }
 
 # Supply safe routes and their installation directory to the application's dispatcher.
@@ -23,4 +36,4 @@ proc ::ttrek::web::team::mount {args} {
     return [::ttrek::web::team::handler_mount ttrek-web-team [dict get $options -prefix]]
 }
 
-package provide ttrek-web-team 0.1.5
+package provide ttrek-web-team 0.1.6

@@ -39,6 +39,11 @@ proc ::ttrek::web::team::safe_interp_team_sample {prefix writable} {
 # Route packages use the safe app's own policy callbacks and persistence broker.
 proc ::ttrek::web::team::safe_interp_team {prefix member services operation args} {
     if {$operation eq "invitation"} {
+        if {[lindex $args 0] eq "issue" && [dict exists $services workspace]} {
+            if {$member eq {} || ![dict exists $services invitation]} {throw {TTREK DATA 403} "Sign in to use an invitation."}
+            if {[llength $args] != 2} {throw {TTREK DATA 422} "Expected team invitation issue email."}
+            tailcall {*}[dict get $services workspace] issue_invitation [lindex $args 1]
+        }
         if {[dict exists $services invitation]} {tailcall {*}[dict get $services invitation] {*}$args}
         tailcall safe_interp_invitation $prefix $member $services {*}$args
     }
@@ -49,4 +54,4 @@ proc ::ttrek::web::team::safe_interp_team {prefix member services operation args
     if {$member eq {} || ![dict exists $services workspace]} {throw {TTREK DATA 403} "Team access required."}
     tailcall {*}[dict get $services workspace] $operation {*}$args
 }
-package provide ttrek-web-team::handler 1.1
+package provide ttrek-web-team::handler 1.2

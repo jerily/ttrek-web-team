@@ -19,4 +19,4 @@ if {[dict get $scope role] eq "owner"} {
 
 ## team invitation operation ?argument?
 
-`context` returns `verified` and the mounted invitation `url`. `issue $email` returns a new code and its digest. `digest $code` computes the digest for the signed-in member’s verified address. Existing handlers can also use `invitation context`, `invitation issue`, and `invitation digest`. The owner-only team routes handle issuing, storing, and delivering invitations.
+`context` returns `verified` and the mounted invitation `url`. `issue $email` queues the invitation URL and code through `email send` and returns the code and its digest. It requires a writable member request with `ttrek-web-mail-sender` mounted. The team form also supplies the workspace name and role label for the message. `digest $code` computes the digest for the signed-in member’s verified address. The legacy `invitation issue` command only generates a credential. The owner-only team routes handle issuing, storing, and delivering invitations.

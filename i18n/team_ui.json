@@ -86,6 +86,7 @@
     {"key": "workspace_owner_access_required", "translations": {"en": "Workspace owner access required."}},
     {"key": "workspace_settings", "translations": {"en": "WORKSPACE SETTINGS"}},
     {"key": "xxxx_xxxx_xxxx", "translations": {"en": "XXXX-XXXX-XXXX"}},
+    {"key": "invitation_email_body", "translations": {"en": "Sign in with this email address at %location% and enter %code% to join the workspace."}, "placeholders": ["%location%", "%code%"]},
     {"key": "you_have_been_invited_to_join_the_workspace_name", "translations": {"en": "You have been invited to join the workspace '%name%' as %role%.\n\nSign in with this email address at %location% and enter %code% to join. This code expires in seven days."}, "placeholders": ["%name%", "%role%", "%location%", "%code%"]},
     {"key": "you_ve_been_invited_to_this_private_workspace_as", "translations": {"en": "You’ve been invited to this private workspace as"}}
   ]

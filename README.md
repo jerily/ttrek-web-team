@@ -28,6 +28,8 @@ Define these procedures in the application’s safe `::app` namespace to overrid
 | `team_roster_query` | Return a query selecting active members with `public_id`, `role`, and `name`, filtered on the `:workspace` parameter. Display names can come from an app directory or the member ID. |
 | `team_home workspace`, `workspace_url workspace path ?values keys?` | Select the destination after joining and build workspace-relative URLs. |
 
+Team roster and invitation pages load [the default team stylesheet](assets/team.css) from `_assets/team.css` under the mount prefix. Its scoped cascade layer lets app styles override the defaults.
+
 Applications can override the default `layout-base.jinja`, `layout-site.jinja`, and `team-navigation.jinja` layouts and the `page_fields` and `workspace_home` procedures. Apps can also reuse the membership operations with their own routes and views. The schema accepts application-defined role names.
 
 ## Generated app handlers

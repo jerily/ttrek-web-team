@@ -1,6 +1,7 @@
 {% extends "layout-site.jinja" %}
-{% block content %}{% include "widgets.jinja" %}
-<div class="site-width invite-layout">
+{% block content %}
+<link rel="stylesheet" href="{{ team_prefix }}/_assets/team.css">{% include "widgets.jinja" %}
+<div class="ttrek-team site-width invite-layout">
   <section class="panel invite-card" aria-labelledby="invite-title">
     <h1 id="invite-title">{{ widget("team_ui:join_a_workspace") }}</h1>
     <p>{{ widget("team_ui:use_the_code_sent_to_your_verified_email_address") }}</p>
