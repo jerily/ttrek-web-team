@@ -1,7 +1,7 @@
-package ifneeded ttrek-web-team 0.1.6 [list source [file join $dir team.tcl]]
-package ifneeded ttrek-web-team::manifest 0.1.6 [list apply {{dir} {
+package ifneeded ttrek-web-team 0.1.7 [list source [file join $dir team.tcl]]
+package ifneeded ttrek-web-team::manifest 0.1.7 [list apply {{dir} {
     package require ttrek-web-core 0.2.16
     ::ttrek::web::core::register ttrek-web-team $dir
-    package provide ttrek-web-team::manifest 0.1.6
+    package provide ttrek-web-team::manifest 0.1.7
 }} $dir]
 package ifneeded ttrek-web-team::handler 1.2 [list source [file join $dir invitation.tcl]]

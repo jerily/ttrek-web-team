@@ -1,6 +1,7 @@
 {
   "format": "ttrek-web-app/1",
   "package": "ttrek-web-team",
+  "assetBundles": ["lucide-icons"],
   "summary": "Workspace team membership and invitations.",
   "safeInterp": {
     "command": "team",
