@@ -4,22 +4,55 @@ proc ::app::membership {workspace member} {
     return [lindex [dict get [persist db_execute $q -params [dict create workspace $workspace member $member]] rows] 0]
 }
 
-# Enroll the owner or an invite recipient and attach their assignment record.
+# Rejoining reactivates the same membership, including its workspace name and ticket assignments.
 proc ::app::enroll_workspace {workspace user role} {
-    set member [dict get $user id]
-    set existing [membership $workspace $member]
-    if {$existing ne {}} {
-        if {[dict get $existing active]} {return}
+    set values [dict create public_id [public_id membership] workspace_id $workspace member_id [dict get $user id] role $role]
+    set q [persist db_values [persist db_insert team_memberships] $values]
+    set result [persist db_execute [persist db_on_conflict $q {workspace_id member_id} {}]]
+    if {![dict get $result rowcount]} {
         set q [persist db_values [persist db_update team_memberships] [dict create role $role active 1]]
         set q [persist db_where [scoped $q team_memberships] -expr {member_id = :member AND active = 0 AND role <> 'owner'}]
-        set result [persist db_execute $q -params [dict create workspace $workspace member $member]]
-        if {[dict get $result rowcount]} {team_member_changed $workspace [dict get $existing person_id] $user 1}
-        return
+        persist db_execute $q -params [dict create workspace $workspace member [dict get $user id]]
     }
-    set person [public_id person]
-    team_member_changed $workspace $person $user 1
-    set values [dict create public_id [public_id membership] workspace_id $workspace member_id $member person_id $person role $role]
-    persist db_execute [persist db_values [persist db_insert team_memberships] $values]
+}
+
+# The account service exposes the public profile label. Overrides belong to the membership.
+proc ::app::team_display_name {member override} {
+    if {$override ne {}} {return $override}
+    if {$member eq {}} {return {}}
+    return [dict get [accounts public_display_names [list $member]] $member]
+}
+
+# Resolve a page of profile defaults in one host call, preserving workspace overrides.
+proc ::app::team_member_names {rows} {
+    set ids {}
+    foreach row $rows {
+        if {[dict get $row display_name] eq {}} {lappend ids [dict get $row member_id]}
+    }
+    set names {}
+    set ids [lsort -unique $ids]
+    for {set offset 0} {$offset < [llength $ids]} {incr offset 100} {
+        set names [dict merge $names [accounts public_display_names [lrange $ids $offset [expr {$offset + 99}]]]]
+    }
+    foreach row $rows {
+        if {[dict get $row display_name] ne {}} {dict set names [dict get $row member_id] [dict get $row display_name]}
+    }
+    return $names
+}
+
+proc ::app::team_roster {workspace page} {
+    set q [persist db_where [scoped [persist db_select team_memberships] team_memberships] -expr {active = 1}]
+    set q [persist db_order_by $q -expr {(role = 'owner') DESC, id ASC}]
+    set q [persist db_offset [persist db_limit $q 21] [expr {($page - 1) * 20}]]
+    set members {}
+    set rows [dict get [persist db_execute $q -params [dict create workspace $workspace]] rows]
+    set names [team_member_names $rows]
+    foreach row $rows {
+        set entry [dict filter $row key public_id role display_name]
+        dict set entry name [dict get $names [dict get $row member_id]]
+        lappend members $entry
+    }
+    return $members
 }
 
 # Page the owner's roster and invitation queue independently.
@@ -38,18 +71,20 @@ proc ::app::team_pager {workspace filters page_key page more} {
 
 # Show the owner active members and unexpired, dismissible invitations for this team.
 proc ::app::team_handler {request params user} {
+    team_management $request $user team.jinja
+}
+
+proc ::app::team_management {request user template} {
     set scope [owner_scope $request $user]
     if {$scope eq {}} {return [owner_denied $request $user]}
     set workspace [dict get $scope workspace_id]
     set input [dict getdef $request input query {}]
     set page [dict getdef $input page 1]
     set invite_page [dict getdef $input invite_page 1]
-    set q [team_roster_query]
-    set q [persist db_offset [persist db_limit $q 21] [expr {($page - 1) * 20}]]
-    set rows [dict get [persist db_execute $q -params [dict create workspace $workspace]] rows]
+    set rows [team_roster $workspace $page]
     set members {}
     foreach row [lrange $rows 0 19] {
-        set fields [string_fields $row {public_id name role}]
+        set fields [string_fields $row {public_id name role display_name}]
         dict set fields initials [list S [initials [dict get $row name]]]
         dict set fields role_label [list S [role_label [dict get $row role]]]
         lappend members [list M $fields]
@@ -61,13 +96,13 @@ proc ::app::team_handler {request params user} {
     set rows [dict get [persist db_execute $q -params [dict create workspace $workspace now [clock seconds]]] rows]
     set invitations {}
     foreach row [lrange $rows 0 19] {
-        set fields [string_fields $row {public_id member_id}]
+        set fields [string_fields $row {public_id email}]
         dict set fields role [list S [role_label [dict get $row role]]]
         dict set fields expires [list S [day_label [clock format [dict get $row expires_at] -format %Y-%m-%d]]]
         lappend invitations [list M $fields]
     }
     set invite_pager [team_pager $workspace $input invite_page $invite_page [expr {[llength $rows] > 20}]]
-    set notices {invited invitation_email_queued updated member_access_updated removed member_removed revoked invitation_revoked}
+    set notices {invited invitation_email_queued updated member_access_updated removed member_removed revoked invitation_revoked renamed display_name_saved}
     set fields [page_fields $user $scope team [package_text ttrek-web-team team_members]]
     dict set fields csrf [list S [csrf issue]]
     set options {}
@@ -80,9 +115,10 @@ proc ::app::team_handler {request params user} {
     dict set fields invitations [list L $invitations]
     set done [dict getdef $input done {}]
     if {[dict exists $notices $done]} {dict set fields notice [list S [package_text ttrek-web-team [dict get $notices $done]]]}
+    dict set fields console_view [list BOOL [expr {$template ne "team.jinja"}]]
     dict set fields member_pager $member_pager
     dict set fields invite_pager $invite_pager
-    return [package_render ttrek-web-team team.jinja $fields]
+    return [package_render ttrek-web-team $template $fields]
 }
 
 # Revoke a pending invitation within its authorized workspace.
@@ -126,11 +162,11 @@ proc ::app::manage_team {request params user} {
             }
             if {![dict exists $::app::mount_paths ttrek-web-mail-sender]} {return [respond 409 [package_text ttrek-web-team email_invitations_are_unavailable]]}
             set now [clock seconds]
-            set q [persist db_select team_invites -expr {member_id, issued_at}]
+            set q [persist db_select team_invites -expr {email, issued_at}]
             set q [persist db_where [scoped $q team_invites] -expr {issued_at > :since}]
             set recent [dict get [persist db_execute $q -params [list workspace $workspace since [expr {$now - 3600}]]] rows]
             foreach row $recent {
-                if {[dict get $row member_id] eq $address && [dict get $row issued_at] > $now - 60} {
+                if {[dict get $row email] eq $address && [dict get $row issued_at] > $now - 60} {
                     return [respond 409 [package_text ttrek-web-team wait_a_minute_before_sending_another_code]]
                 }
             }
@@ -139,89 +175,48 @@ proc ::app::manage_team {request params user} {
             set credential [issue_team_invitation $address $name [role_label $role]]
             set values [dict create public_id [public_id invite] role $role state pending issued_at $now \
                 code_hash [dict get $credential digest] expires_at [clock add $now 7 days]]
-            set q [persist db_values [persist db_insert team_invites] [dict merge $values [dict create workspace_id $workspace member_id $address]]]
-            persist db_execute [persist db_on_conflict $q {workspace_id member_id} $values]
+            set q [persist db_values [persist db_insert team_invites] [dict merge $values [dict create workspace_id $workspace email $address]]]
+            persist db_execute [persist db_on_conflict $q {workspace_id email} $values]
             set done invited
         }
         revoke {
             if {![revoke_team_invite $workspace $id]} {return [respond 404 [package_text ttrek-web-team pending_invitation_not_found]]}
             set done revoked
         }
-        role - remove {
-            set where {public_id = :id AND role <> 'owner' AND active = 1}
-            set bindings [dict create workspace $workspace id $id]
-            if {$mode eq {remove}} {
-                set q [persist db_where [scoped [persist db_select team_memberships] team_memberships] -expr $where]
-                set member [lindex [dict get [persist db_execute $q -params $bindings] rows] 0]
-                if {$member eq {}} {return [respond 404 [package_text ttrek-web-team editable_team_member_not_found]]}
-                set values [dict create active 0 removed_at [clock seconds]]
-                set done removed
-            } else {
-                set values [dict create role $role]
-                set done updated
+        role - remove - rename - reset_name {
+            set where {public_id = :id AND active = 1}
+            switch -- $mode {
+                role {
+                    append where { AND role <> 'owner'}
+                    set values [dict create role $role]
+                    set done updated
+                }
+                remove {
+                    append where { AND role <> 'owner'}
+                    set values [dict create active 0 removed_at [clock seconds]]
+                    set done removed
+                }
+                rename - reset_name {
+                    set name {}
+                    if {$mode eq "rename"} {
+                        set name [string trim [dict getdef $body display_name {}]]
+                        if {$name eq {} || [string length $name] > 80 || [regexp {[[:cntrl:]]} $name]} {
+                            return [respond 422 [package_text ttrek-web-team invalid_display_name]]
+                        }
+                    }
+                    set values [dict create display_name $name]
+                    set done renamed
+                }
             }
             set q [persist db_where [scoped [persist db_values [persist db_update team_memberships] $values] team_memberships] -expr $where]
-            if {![dict get [persist db_execute $q -params $bindings] rowcount]} {return [respond 404 [package_text ttrek-web-team editable_team_member_not_found]]}
-            if {$mode eq {remove}} {
-                team_member_changed $workspace [dict get $member person_id] {} 0
-                set q [persist db_values [persist db_update team_invites] [dict create state revoked]]
-                set q [persist db_where [scoped $q team_invites] -expr {member_id = :member AND state = 'pending'}]
-                persist db_execute $q -params [dict create workspace $workspace member [dict get $member member_id]]
+            if {![dict get [persist db_execute $q -params [dict create workspace $workspace id $id]] rowcount]} {
+                return [respond 404 [package_text ttrek-web-team editable_team_member_not_found]]
             }
         }
     }
     set url [workspace_url $workspace [package_url ttrek-web-team /team] [dict create done $done] {done}]
     if {$done eq {invited}} {append url #invite-queue}
     return [redirect $url]
-}
-
-# Resolve a still-pending invite only for its intended recipient.
-proc ::app::pending_invite {id member now} {
-    set q [persist db_where [persist db_select team_invites] -expr {
-        public_id = :id AND member_id = :member AND state = 'pending' AND expires_at > :now
-    }]
-    set invite [lindex [dict get [persist db_execute $q -params [dict create id $id member $member now $now]] rows] 0]
-    if {$invite eq {}} {return {}}
-    return [dict merge $invite [team_workspace [dict get $invite workspace_id] $now]]
-}
-
-# Ask the invited member to confirm; no GET accepts an invitation.
-proc ::app::invite {request params user} {
-    set id [dict get $params id]
-    if {![regexp {^invite_[A-Za-z0-9]{27}$} $id]} {return [respond 404 [package_text ttrek-web-team invitation_not_found]]}
-    set here "[package_url ttrek-web-team /invite]/[urlencode $id]"
-    if {![dict exists $user id]} {return [redirect "[package_url ttrek-web-user /login]?return_to=[urlencode $here]" 302]}
-    set now [clock seconds]
-    set invite [pending_invite $id [dict get $user id] $now]
-    set fields [dict create page_title [list S [package_text ttrek-web-team invitation]] signed_in {BOOL 1} csrf [list S [csrf issue]] \
-        is_platform_admin [list BOOL [accounts has_permission platform.manage]]]
-    if {$invite eq {} || ![dict get $invite available]} {
-        dict set fields available {BOOL 0}
-        return [package_render ttrek-web-team invite.jinja $fields]
-    }
-    dict set fields available {BOOL 1}
-    dict set fields workspace_name [list S [dict get $invite name]]
-    dict set fields role [list S [role_label [dict get $invite role]]]
-    dict set fields action [list S $here]
-    return [package_render ttrek-web-team invite.jinja $fields]
-}
-
-# Consume one valid invitation and enroll the current account in the same transaction.
-proc ::app::accept_invite {request params user} {
-    if {![csrf verify [dict get $request input body csrf]]} {return [respond 403 [package_text ttrek-web-team reload_the_invitation_and_try_again]]}
-    set id [dict get $params id]
-    set member [dict get $user id]
-    set now [clock seconds]
-    set invite [pending_invite $id $member $now]
-    if {$invite eq {}} {return [respond 404 [package_text ttrek-web-team this_invitation_has_expired_was_revoked_or_is_for]]}
-    if {![dict get $invite available]} {return [respond 403 [package_text ttrek-web-team this_workspace_cannot_accept_invitations_right_now]]}
-    set workspace [dict get $invite workspace_id]
-    set q [persist db_values [persist db_update team_invites] [dict create state accepted]]
-    set q [persist db_where [scoped $q team_invites] -expr {public_id = :id AND member_id = :member AND state = 'pending' AND expires_at > :now}]
-    set result [persist db_execute $q -params [dict create workspace $workspace id $id member $member now $now]]
-    if {![dict get $result rowcount]} {return [respond 409 [package_text ttrek-web-team this_invitation_is_no_longer_available]]}
-    enroll_workspace $workspace $user [dict get $invite role]
-    return [redirect [team_home $workspace]]
 }
 
 # The emailed URL can be opened before registration. Only a POST consumes a code.
@@ -268,11 +263,10 @@ proc ::app::team_command {request user operation workspace {page 1}} {
     if {$operation eq "membership"} {
         set scope [workspace_scope $request $user]
         if {$scope eq {} || [dict get $scope workspace_id] ne $workspace} {throw {TTREK DATA 403} [package_text ttrek-web-team workspace_access_required]}
-        return [dict filter $scope key workspace_id role person_id]
+        return [dict filter $scope key workspace_id role membership_id]
     }
     set scope [owner_scope $request $user]
     if {$scope eq {} || [dict get $scope workspace_id] ne $workspace} {throw {TTREK DATA 403} [package_text ttrek-web-team workspace_owner_access_required]}
     if {![string is integer -strict $page] || $page < 1 || $page > 10000} {throw {TTREK DATA 422} [package_text ttrek-web-team invalid_roster_page]}
-    set q [persist db_offset [persist db_limit [team_roster_query] 20] [expr {($page-1)*20}]]
-    return [dict get [persist db_execute $q -params [dict create workspace $workspace]] rows]
+    return [lmap row [lrange [team_roster $workspace $page] 0 19] {dict filter $row key public_id name role}]
 }

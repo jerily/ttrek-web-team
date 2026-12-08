@@ -1,7 +1,9 @@
 {
   "format": "ttrek-web-app/1",
   "package": "ttrek-web-team",
-  "assetBundles": ["lucide-icons"],
+  "assetBundles": [
+    "lucide-icons"
+  ],
   "summary": "Workspace team membership and invitations.",
   "safeInterp": {
     "command": "team",
@@ -15,7 +17,10 @@
       "default": "/",
       "allowRoot": true
     },
-    "docs": "README.md"
+    "docs": "README.md",
+    "requires": [
+      "ttrek-web-user"
+    ]
   },
   "inputs": {},
   "router": {
@@ -50,21 +55,6 @@
         "now"
       ],
       "returns": "Workspace name and availability for invitations.",
-      "summary": "Application policy evaluated inside the safe handler interpreter."
-    },
-    "::app::team_member_changed": {
-      "arguments": [
-        "workspace",
-        "person",
-        "user",
-        "active"
-      ],
-      "returns": "Update an application directory in the membership transaction.",
-      "summary": "Application policy evaluated inside the safe handler interpreter."
-    },
-    "::app::team_roster_query": {
-      "arguments": [],
-      "returns": "A scoped query selecting public_id, role and name.",
       "summary": "Application policy evaluated inside the safe handler interpreter."
     },
     "::app::team_home": {
@@ -109,37 +99,6 @@
       },
       "operations": {
         "POST": "schemas/manage-team.json"
-      }
-    },
-    {
-      "id": "invite",
-      "summary": "Show an invitation to its intended signed-in recipient.",
-      "methods": [
-        "GET"
-      ],
-      "path": "/invite/:id",
-      "handler": [
-        "::app::invite"
-      ],
-      "operations": {
-        "GET": "schemas/invite.json"
-      }
-    },
-    {
-      "id": "invite.accept",
-      "summary": "Accept a current invitation bound to this account.",
-      "methods": [
-        "POST"
-      ],
-      "path": "/invite/:id",
-      "handler": [
-        "::app::accept_invite"
-      ],
-      "access": {
-        "signedIn": true
-      },
-      "operations": {
-        "POST": "schemas/accept-invite.json"
       }
     },
     {

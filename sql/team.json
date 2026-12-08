@@ -8,7 +8,7 @@
         "public_id": {"type":"text", "not_null":true, "unique":true},
         "workspace_id": {"type":"text", "not_null":true},
         "member_id": {"type":"text", "not_null":true},
-        "person_id": {"type":"text", "not_null":true, "unique":true},
+        "display_name": {"type":"text", "not_null":true, "default":""},
         "role": {"type":"text", "not_null":true, "check":"role <> ''"},
         "removed_at": {"type":"bigint"},
         "active": {"type":"integer", "not_null":true, "default":1, "check":"active IN (0, 1)"}
@@ -22,15 +22,15 @@
         "id": {"type":"integer", "primary_key":true, "auto_increment":true},
         "public_id": {"type":"text", "not_null":true, "unique":true},
         "workspace_id": {"type":"text", "not_null":true},
-        "member_id": {"type":"text", "not_null":true},
+        "email": {"type":"text", "not_null":true},
         "role": {"type":"text", "not_null":true, "check":"role <> 'owner' AND role <> ''"},
         "state": {"type":"text", "not_null":true, "check":"state IN ('pending', 'accepted', 'revoked')"},
-        "code_hash": {"type":"text"},
-        "issued_at": {"type":"bigint"},
+        "code_hash": {"type":"text", "not_null":true},
+        "issued_at": {"type":"bigint", "not_null":true},
         "expires_at": {"type":"bigint", "not_null":true}
       },
-      "unique": [["workspace_id", "member_id"]],
-      "indexes": [{"name":"team_invites_by_user", "columns":["member_id", "state", "expires_at"]},
+      "unique": [["workspace_id", "email"]],
+      "indexes": [{"name":"team_invites_by_email", "columns":["email", "state", "expires_at"]},
                   {"name":"team_invites_by_code", "columns":["code_hash"]}]
     }
   ]

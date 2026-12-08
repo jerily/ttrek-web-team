@@ -88,7 +88,10 @@
     .invite-card .eyebrow { display: block; margin-top: 15px; }
     .invite-card p { margin-bottom: 19px; max-width: 41ch; color: var(--muted, #625d76); line-height: 1.55; }
     .member-actions, .member-actions form { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .member-actions select { min-height: 35px; min-width: 0; padding: 5px 8px; border: 1px solid #ddd7eb; border-radius: 8px; background: #fcfbfe; color: #403654; font-size: 12px; }
+    .member-name summary { cursor: pointer; }
+    .name-editor { margin-block: 8px; max-width: 20rem; }
+    .name-editor label { width: 100%; }
+    .member-actions select, .name-editor input { min-height: 35px; min-width: 0; padding: 5px 8px; border: 1px solid #ddd7eb; border-radius: 8px; background: #fcfbfe; color: #403654; font-size: 12px; }
     .pending-panel { margin-top: 16px; }
     #invite-queue { scroll-margin-top: 83px; }
 
