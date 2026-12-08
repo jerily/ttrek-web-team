@@ -96,13 +96,6 @@ proc ::app::role_label {role} {
 }
 proc ::app::team_home {workspace} {return [workspace_url $workspace [workspace_home]]}
 proc ::app::team_workspace {workspace now} {return [dict create name $workspace available 1]}
-proc ::app::team_member_changed {workspace person user active} {return}
-
-proc ::app::team_roster_query {} {
-    set q [persist db_select team_memberships -expr {public_id, role, member_id AS name}]
-    return [persist db_order_by [persist db_where [scoped $q team_memberships] -expr {active = 1}] -expr {id ASC}]
-}
-
 proc ::app::workspace_scope {request user} {
     set workspace [dict getdef $request input query team {}]
     if {$workspace eq {} || ![dict exists $user id]} {return {}}
@@ -110,7 +103,7 @@ proc ::app::workspace_scope {request user} {
     if {![dict getdef $row active 0]} {return {}}
     set details [team_workspace $workspace [clock seconds]]
     if {![dict get $details available]} {return {}}
-    return [dict merge $row [dict create name [dict get $details name]]]
+    return [dict merge $row [dict create membership_id [dict get $row public_id] name [dict get $details name]]]
 }
 
 proc ::app::owner_scope {request user} {
@@ -125,10 +118,11 @@ proc ::app::can_edit {scope} {expr {[dict get $scope role] in {owner member tech
 proc ::app::page_fields {user scope page title} {
     set workspace [dict get $scope workspace_id]
     set query [workspace_url $workspace {}]
+    set label [team_display_name [dict get $user id] [dict get $scope display_name]]
     return [dict create page [list S $page] page_title [list S $title] signed_in {BOOL 1} \
         workspace_name [list S [dict get $scope name]] team_id [list S $workspace] team_query [list S $query] \
         team_suffix [list S [string map {? &} $query]] is_owner [list BOOL [expr {[dict get $scope role] eq "owner"}]] \
-        admin_prefix [list S [expr {$workspace eq "legacy" ? "/admin" : "/team"}]] \
-        is_legacy [list BOOL [expr {$workspace eq "legacy"}]] can_edit [list BOOL [can_edit $scope]] \
+        can_edit [list BOOL [can_edit $scope]] \
+        account_label [list S $label] avatar [list S [initials $label]] workspace_role [list S [role_label [dict get $scope role]]] \
         is_admin [list BOOL [expr {[dict get $scope role] in {owner administrator}}]]]
 }
