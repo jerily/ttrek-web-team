@@ -47,11 +47,16 @@ proc ::ttrek::web::team::safe_interp_team {prefix member services operation args
         if {[dict exists $services invitation]} {tailcall {*}[dict get $services invitation] {*}$args}
         tailcall safe_interp_invitation $prefix $member $services {*}$args
     }
-    if {$operation ni {roster membership}} {throw {TTREK DATA 422} "Unknown team operation."}
-    if {($operation eq "membership" && [llength $args] != 1) || ($operation eq "roster" && [llength $args] ni {1 2})} {
-        throw {TTREK DATA 422} "Expected team membership workspace or team roster workspace ?page?."
+    switch -- $operation {
+        membership - group - unlink-group {set valid [expr {[llength $args] == 1}]}
+        link-group {
+            set valid [expr {[llength $args] == 2 && [regexp {^[a-z][a-z0-9_-]{0,63}$} [lindex $args 1]]}]
+        }
+        roster {set valid [expr {[llength $args] in {1 2}}]}
+        default {throw {TTREK DATA 422} "Unknown team operation."}
     }
+    if {!$valid} {throw {TTREK DATA 422} "Invalid arguments for team $operation."}
     if {$member eq {} || ![dict exists $services workspace]} {throw {TTREK DATA 403} "Team access required."}
     tailcall {*}[dict get $services workspace] $operation {*}$args
 }
-package provide ttrek-web-team::handler 1.2
+package provide ttrek-web-team::handler 1.3

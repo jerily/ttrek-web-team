@@ -1,0 +1,13 @@
+{
+  "requestBody": {"required":true, "content":{"application/x-www-form-urlencoded":{
+    "schema":{"type":"object", "required":["csrf","team","mode"], "additionalProperties":false,
+      "properties":{
+        "csrf":{"type":"string","minLength":1,"maxLength":256},
+        "team":{"type":"string","minLength":1,"maxLength":128},
+        "mode":{"type":"string","enum":["link","unlink"]},
+        "group_name":{"type":"string","maxLength":64},
+        "page":{"type":"integer","minimum":1,"maximum":10000}
+      }},
+    "example":{"csrf":"sample-csrf","team":"team_000000000000000000000000000","mode":"link","group_name":"editors"}
+  }}}
+}

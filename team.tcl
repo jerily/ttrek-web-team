@@ -1,7 +1,7 @@
 namespace eval ::ttrek::web::team {
     variable root [file dirname [file normalize [info script]]]
 }
-package require ttrek-web-team::manifest 0.2.1
+package require ttrek-web-team::manifest 0.2.2
 
 # Keep operation schemas and access rules alongside the planned method and path.
 proc ::ttrek::web::team::handler_mount {package prefix} {
@@ -36,4 +36,13 @@ proc ::ttrek::web::team::mount {args} {
     return [::ttrek::web::team::handler_mount ttrek-web-team [dict get $options -prefix]]
 }
 
-package provide ttrek-web-team 0.2.1
+# Render the authorized app route in the admin console's detail view.
+proc ::ttrek::web::team::workspace_groups_widget {dispatch properties request context} {
+    dict set request method GET
+    set response [{*}$dispatch workspace_groups_widget $request $context]
+    set status [dict get $response statusCode]
+    if {$status != 200} {throw [list WEB CORE $status] [dict get $response body]}
+    return [dict create content [list S [dict get $response body]]]
+}
+
+package provide ttrek-web-team 0.2.2

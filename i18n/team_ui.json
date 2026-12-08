@@ -1,5 +1,14 @@
 {
   "entries": [
+    {"key": "workspace_groups", "translations": {"en": "Workspace Groups"}},
+    {"key": "linked_group", "translations": {"en": "Linked group"}},
+    {"key": "no_group_linked", "translations": {"en": "None"}},
+    {"key": "account_group", "translations": {"en": "Account group"}},
+    {"key": "choose_group", "translations": {"en": "Choose a group"}},
+    {"key": "save_group_link", "translations": {"en": "Save group"}},
+    {"key": "unlink_group", "translations": {"en": "Unlink group"}},
+    {"key": "no_owned_workspaces", "translations": {"en": "No workspaces to manage on this page."}},
+    {"key": "no_account_groups", "translations": {"en": "Your account has no groups to assign."}},
     {"key": "edit_name", "translations": {"en": "Edit name"}},
     {"key": "choose_workspace", "translations": {"en": "Choose a workspace"}},
     {"key": "display_name", "translations": {"en": "Workspace display name"}},
@@ -75,6 +84,7 @@
     {"key": "verify_your_email_address_before_joining_a_workspace", "translations": {"en": "Verify your email address before joining a workspace."}},
     {"key": "viewer", "translations": {"en": "Viewer"}},
     {"key": "wait_a_minute_before_sending_another_code", "translations": {"en": "Wait a minute before sending another code."}},
+    {"key": "workspace_group_membership_help", "translations": {"en": "Active workspace members receive the linked group’s permissions. Removing a member or unlinking the group revokes access granted by this workspace."}},
     {"key": "workspace_access_required", "translations": {"en": "Workspace access required."}},
     {"key": "workspace_invitation_2", "translations": {"en": "Workspace invitation"}},
     {"key": "workspace_owner", "translations": {"en": "Workspace owner"}},

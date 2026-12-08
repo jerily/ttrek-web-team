@@ -257,16 +257,25 @@ proc ::app::redeem_invitation {request params user} {
 }
 
 # Apply the same owner/member policy as the corresponding workspace routes.
-proc ::app::team_command {request user operation workspace {page 1}} {
+proc ::app::team_command {request user operation workspace {argument 1}} {
     if {$operation eq "issue_invitation"} {tailcall issue_team_invitation $workspace}
     dict set request input query team $workspace
-    if {$operation eq "membership"} {
+    if {$operation in {membership group}} {
         set scope [workspace_scope $request $user]
         if {$scope eq {} || [dict get $scope workspace_id] ne $workspace} {throw {TTREK DATA 403} [package_text ttrek-web-team workspace_access_required]}
+        if {$operation eq "group"} {
+            return [accounts workspace_group $workspace]
+        }
         return [dict filter $scope key workspace_id role membership_id]
     }
     set scope [owner_scope $request $user]
     if {$scope eq {} || [dict get $scope workspace_id] ne $workspace} {throw {TTREK DATA 403} [package_text ttrek-web-team workspace_owner_access_required]}
+    if {$operation in {link-group unlink-group}} {
+        if {[dict get $request method] ne "POST"} {throw {TTREK DATA 403} "A workspace owner POST is required."}
+        if {$operation eq "unlink-group"} {set argument {}}
+        return [accounts set_workspace_group $workspace $argument]
+    }
+    set page $argument
     if {![string is integer -strict $page] || $page < 1 || $page > 10000} {throw {TTREK DATA 422} [package_text ttrek-web-team invalid_roster_page]}
     return [lmap row [lrange [team_roster $workspace $page] 0 19] {dict filter $row key public_id name role}]
 }

@@ -13,6 +13,8 @@ The roster is at `/people/team?team=WORKSPACE_ID` and recipients redeem emailed 
 
 After your workspace creation handler authorizes and creates a workspace, call `::app::enroll_workspace $workspace $user owner` in that transaction. The default policy checks active memberships, reserves invitations and roster changes for owners, and offers member and viewer roles.
 
+Workspace owners with `groups.manage` can optionally link an account group using `team link-group` or **Admin Console → Workspace Groups**. Active members inherit the group and its permissions. Removing a member revokes the group access granted by that workspace. Handlers read the linked name with `team group`. [Team commands](docs/ttrek-web-team.md#link-an-account-group)
+
 Owners can edit the workspace display name for any active member, including themselves. The default follows the public account profile. **Use profile name** clears the override. Removing and reinviting an account reactivates the same membership ID.
 
 To send invitations, mount `ttrek-web-mail-sender` alongside accounts and the team package. Owners invite by email and choose a role. The recipient can create an account after the email arrives. Sign in with the verified destination address and enter the code at `/people/invite`. Codes are single-use, expire in seven days, and rotate on resend. The limits are one send per address per minute and 20 distinct recipients per workspace per hour.

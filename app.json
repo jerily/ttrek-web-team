@@ -69,7 +69,7 @@
   "routes": [
     {
       "id": "team",
-      "summary": "Show the workspace owner’s team roster and invitations.",
+      "summary": "Show the workspace owner\u2019s team roster and invitations.",
       "methods": [
         "GET"
       ],
@@ -114,7 +114,7 @@
     },
     {
       "id": "invite.redeem",
-      "summary": "Join with a code sent to the signed-in member’s verified email.",
+      "summary": "Join with a code sent to the signed-in member\u2019s verified email.",
       "methods": [
         "POST"
       ],
@@ -128,6 +128,68 @@
       "operations": {
         "POST": "schemas/redeem-invitation.json"
       }
+    },
+    {
+      "id": "groups.get",
+      "summary": "Manage account group links for owned workspaces.",
+      "methods": [
+        "GET"
+      ],
+      "path": "/settings/workspace-groups",
+      "handler": [
+        "::app::workspace_groups_widget"
+      ],
+      "access": {
+        "permission": "groups.manage"
+      },
+      "operations": {
+        "GET": "schemas/group-links.json"
+      }
+    },
+    {
+      "id": "groups.post",
+      "summary": "Assign or clear the account group linked to an owned workspace.",
+      "methods": [
+        "POST"
+      ],
+      "path": "/settings/workspace-groups",
+      "handler": [
+        "::app::save_workspace_group"
+      ],
+      "access": {
+        "permission": "groups.manage"
+      },
+      "operations": {
+        "POST": "schemas/save-group-link.json"
+      }
+    }
+  ],
+  "widgets": {
+    "namespace": "team",
+    "elements": {
+      "workspace_groups": {
+        "template": "workspace-groups-widget.jinja",
+        "access": {
+          "permission": "groups.manage"
+        },
+        "prepare": [
+          "::ttrek::web::team::workspace_groups_widget",
+          {
+            "bind": "config"
+          }
+        ]
+      }
+    }
+  },
+  "placements": [
+    {
+      "widget": "team/workspace_groups",
+      "into": [
+        "console/admin"
+      ],
+      "display": "detail",
+      "labelKey": "team_ui:workspace_groups",
+      "order": 45
     }
   ]
 }
