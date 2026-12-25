@@ -1,0 +1,10 @@
+{
+  "format": "ttrek-package-migration/1",
+  "package": "ttrek-web-team",
+  "from": "0.3.3",
+  "to": "0.3.4",
+  "summary": "Enable display names or first and last names in account settings. People need a name on their profile to send invitations.",
+  "access": "Invitees must confirm their profile and review the workspace and role before joining. Existing memberships stay the same.",
+  "reviewRequired": true,
+  "operations": []
+}

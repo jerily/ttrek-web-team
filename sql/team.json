@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "tables": [
+    {
+      "name": "team_memberships",
+      "columns": {
+        "id": {"type":"integer", "primary_key":true, "auto_increment":true},
+        "public_id": {"type":"varchar", "length":64, "not_null":true, "unique":true},
+        "workspace_id": {"type":"varchar", "length":64, "not_null":true},
+        "member_id": {"type":"varchar", "length":255, "not_null":true},
+        "display_name": {"type":"text", "not_null":true, "default":""},
+        "role": {"type":"text", "not_null":true, "check":"role <> ''"},
+        "removed_at": {"type":"bigint"},
+        "active": {"type":"integer", "not_null":true, "default":1, "check":"active IN (0, 1)"}
+      },
+      "unique": [["workspace_id", "member_id"]],
+      "indexes": [{"name":"team_members_by_user", "columns":["member_id", "active"]}]
+    },
+    {
+      "name": "team_invites",
+      "columns": {
+        "id": {"type":"integer", "primary_key":true, "auto_increment":true},
+        "public_id": {"type":"varchar", "length":64, "not_null":true, "unique":true},
+        "workspace_id": {"type":"varchar", "length":64, "not_null":true},
+        "email": {"type":"varchar", "length":254, "not_null":true},
+        "role": {"type":"text", "not_null":true, "check":"role <> 'owner' AND role <> ''"},
+        "state": {"type":"varchar", "length":16, "not_null":true, "check":"state IN ('pending', 'accepted', 'revoked')"},
+        "code_hash": {"type":"varchar", "length":64, "not_null":true},
+        "issued_at": {"type":"bigint", "not_null":true},
+        "expires_at": {"type":"bigint", "not_null":true}
+      },
+      "unique": [["workspace_id", "email"]],
+      "indexes": [{"name":"team_invites_by_email", "columns":["email", "state", "expires_at"]},
+                  {"name":"team_invites_by_code", "columns":["code_hash"]}]
+    },
+    {
+      "name": "team_workspace_group_links",
+      "columns": {
+        "id": {"type":"integer", "primary_key":true, "auto_increment":true},
+        "tenant": {"type":"varchar", "length":255, "not_null":true},
+        "workspace_id": {"type":"varchar", "length":64, "not_null":true},
+        "group_name": {"type":"varchar", "length":64, "not_null":true}
+      },
+      "unique": [["tenant", "workspace_id"]]
+    },
+    {
+      "name": "team_workspace_group_members",
+      "columns": {
+        "id": {"type":"integer", "primary_key":true, "auto_increment":true},
+        "tenant": {"type":"varchar", "length":255, "not_null":true},
+        "workspace_id": {"type":"varchar", "length":64, "not_null":true},
+        "uid": {"type":"varchar", "length":255, "not_null":true},
+        "group_name": {"type":"varchar", "length":64, "not_null":true}
+      },
+      "unique": [["tenant", "workspace_id", "uid"]],
+      "indexes": [{"name":"team_workspace_group_by_uid", "columns":["tenant", "uid", "group_name"]}]
+    }
+  ]
+}

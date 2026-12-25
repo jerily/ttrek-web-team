@@ -1,0 +1,26 @@
+{% include "widgets.jinja" %}
+{% if workspaces %}<p>{{ widget("team_ui:workspace_group_membership_help") }}</p>{% endif %}
+{% for workspace in workspaces %}
+<form method="post" action="{{ action }}">
+  <fieldset>
+    <legend>{{ workspace.name }}</legend>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="team" value="{{ workspace.id }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <p>{{ widget("team_ui:linked_group") }}: {% if workspace.group_name %}{{ workspace.group_name }}{% else %}{{ widget("team_ui:no_group_linked") }}{% endif %}</p>
+    {% if groups %}
+    <label>{{ widget("team_ui:account_group") }}
+      <select name="group_name" required>
+        <option value="">{{ widget("team_ui:choose_group") }}</option>
+        {% for group in groups %}<option value="{{ group }}"{% if group == workspace.group_name %} selected{% endif %}>{{ group }}</option>{% endfor %}
+      </select>
+    </label>
+    <button name="mode" value="link">{{ widget("team_ui:save_group_link") }}</button>
+    {% else %}<p>{{ widget("team_ui:no_account_groups") }}</p>{% endif %}
+    {% if workspace.group_name %}<button name="mode" value="unlink" formnovalidate>{{ widget("team_ui:unlink_group") }}</button>{% endif %}
+  </fieldset>
+</form>
+{% endfor %}
+{% if not workspaces %}<p>{{ widget("team_ui:no_owned_workspaces") }}</p>{% endif %}
+{% if previous %}<a href="?page={{ previous }}">{{ widget("team_ui:previous") }}</a>{% endif %}
+{% if next %}<a href="?page={{ next }}">{{ widget("team_ui:next") }}</a>{% endif %}

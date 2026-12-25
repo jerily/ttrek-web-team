@@ -1,0 +1,10 @@
+{
+  "format": "ttrek-package-migration/1",
+  "package": "ttrek-web-team",
+  "from": "0.3.4",
+  "to": "0.3.5",
+  "summary": "Members manage their names in their account profiles. Previously saved workspace names stay visible.",
+  "access": "Owners can no longer edit or reset workspace display names from Team Members.",
+  "reviewRequired": true,
+  "operations": []
+}

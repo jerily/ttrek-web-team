@@ -1,0 +1,5 @@
+{
+  "parameters": [
+    {"name":"join", "in":"query", "schema":{"type":"string", "minLength":32, "maxLength":32}}
+  ]
+}

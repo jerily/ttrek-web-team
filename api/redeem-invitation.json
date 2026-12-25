@@ -1,0 +1,39 @@
+{
+  "requestBody": {
+    "required": true,
+    "content": {
+      "application/x-www-form-urlencoded": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "csrf": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "code": {
+              "type": "string",
+              "description": "Submit the emailed code to begin profile confirmation.",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "join": {
+              "type": "string",
+              "description": "Submit the session reference instead of the code after profile confirmation.",
+              "minLength": 32,
+              "maxLength": 32
+            }
+          },
+          "required": [
+            "csrf"
+          ],
+          "additionalProperties": false
+        },
+        "example": {
+          "csrf": "sample-csrf",
+          "code": "1234-5678-9ABC"
+        }
+      }
+    }
+  }
+}

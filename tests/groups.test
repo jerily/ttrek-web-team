@@ -1,0 +1,119 @@
+package require tcltest
+set auto_path [linsert $auto_path 0 [file dirname [file dirname [file normalize [info script]]]]]
+package require ttrek-web-team 0.3.5
+package require ttrek-web-team::handler 1.4
+package require ttrek-web-user 3.0.6
+namespace import ::tcltest::test
+namespace import ::tpersist::db_*
+
+proc setup_groups {{prefix {}}} {
+    set ::env(ENV) LOCAL
+    set db [db_connect -database :memory: -autobegin false]
+    ::ttrek::web::user::initdb $db {db_dialect sqlite}
+    db_apply_schema $db [file join $::ttrek::web::team::root sql team.json] -prefix $prefix
+    set tables [::ttrek::web::team::tables $db $prefix main]
+    set provider [list ::ttrek::web::team::membership_provider $tables]
+    set store [dict create -connection $db -tenant test -membership-providers [list $provider]]
+    return [list $db $tables $store]
+}
+
+proc enroll {db tables workspace uid role {active 1}} {
+    set row [dict create public_id ${workspace}_$uid workspace_id $workspace member_id $uid role $role active $active]
+    db_execute $db [db_values [db_insert [dict get $tables roster]] $row]
+}
+
+test team-refresh {reconcile active members by workspace and tenant in a prefixed schema} -setup {
+    lassign [setup_groups app] db tables store
+} -body {
+    set other [dict replace $store -tenant other]
+    set links [dict get $tables links]
+    set members [dict get $tables members]
+    db_transaction $db {
+        ::ttrek::web::user::lock_access $store
+        foreach {workspace uid active} {a alice 1 a bob 0 b alice 1 c alice 1} {
+            enroll $db $tables $workspace $uid member $active
+        }
+        foreach workspace {a b} {
+            ::ttrek::web::user::insert $store $links [dict create workspace_id $workspace group_name editors]
+        }
+        ::ttrek::web::user::insert $other $members {workspace_id a uid alice group_name staff}
+        ::ttrek::web::user::insert $store $members {workspace_id a uid bob group_name editors}
+        ::ttrek::web::team::refresh_workspace_members $store $tables
+        set result [list [llength [::ttrek::web::user::rows $store $members]] \
+            [::ttrek::web::team::workspace_group $store $tables alice a] [::ttrek::web::team::workspace_group $store $tables alice b]]
+
+        ::ttrek::web::user::update $store $links {workspace_id a} {group_name writers}
+        ::ttrek::web::user::remove $store $links {workspace_id b}
+        # A removed roster can span more than one batch of revoked grants.
+        for {set i 0} {$i < 501} {incr i} {
+            ::ttrek::web::user::insert $store $members [dict create workspace_id a uid u$i group_name writers]
+        }
+        ::ttrek::web::team::refresh_workspace_members $store $tables
+        lappend result [llength [::ttrek::web::user::rows $store $members]] \
+            [::ttrek::web::team::workspace_group $store $tables alice a] [::ttrek::web::team::workspace_group $other $tables alice a]
+        ::ttrek::web::team::refresh_workspace_members $store $tables
+        lappend result [llength [::ttrek::web::user::rows $store $members]]
+    }
+} -cleanup {db_disconnect $db} -result {2 editors editors 1 writers staff 1}
+
+test team-member-service {a session token leaves the group write permission and invitation context intact} -setup {
+    lassign [setup_groups app] db tables store
+    enroll $db $tables a alice owner
+    set user {id alice email Alice@example.com email_verified 1}
+    set service [list ::ttrek::web::team::member_service https://example.com $user session-token $store $tables]
+} -body {
+    set context [{*}$service false invitation]
+    catch {{*}$service false create-group a} message options
+    set group [{*}$service true create-group a]
+    list [dict get $context email] [dict get $options -errorcode] \
+        [expr {$group ne {} && $group eq [{*}$service false group a]}]
+} -cleanup {db_disconnect $db} -result {alice@example.com {TTREK DATA 403} 1}
+
+test team-grants {owner provisioning, authorization, direct grants and group cleanup} -setup {
+    lassign [setup_groups] db tables store
+    foreach uid {alice bob} {
+        ::ttrek::web::user::insert $store web_user_users [dict create id $uid active 1 verified 1 email_key $uid \
+            email unused password unused mfa_secret {} last_step -1 revision 0 created_at 1]
+        enroll $db $tables a $uid [expr {$uid eq "alice" ? "owner" : "member"}]
+    }
+    ::ttrek::web::user::insert $store web_user_groups {group_name staff}
+    ::ttrek::web::user::insert $store web_user_member_assignments {uid alice group_name staff}
+    ::ttrek::web::user::insert $store web_user_group_permissions {group_name staff permission groups.permissions.manage}
+    set owner [list ::ttrek::web::team::group_command $store $tables alice true]
+} -body {
+    set result {}
+    foreach call [list [list alice false create-group a] [list bob true create-group a] [list alice true link-group a staff]] {
+        catch {::ttrek::web::team::group_command $store $tables {*}$call} message opts
+        lappend result [dict get $opts -errorcode]
+    }
+    set group [{*}$owner create-group a]
+    lappend result [expr {$group eq [{*}$owner create-group a] && $group in [::ttrek::web::user::groups $store bob]}] \
+        [::ttrek::web::user::permissions $store bob]
+    ::ttrek::web::user::manage_named_group $store alice delete $group
+    lappend result [{*}$owner group a] [::ttrek::web::user::groups $store bob]
+    ::ttrek::web::user::insert $store web_user_group_permissions {group_name staff permission groups.manage}
+    {*}$owner link-group a staff
+    lappend result [::ttrek::web::user::has_permission $store bob groups.manage]
+    ::ttrek::web::user::insert $store web_user_member_assignments {uid bob group_name staff}
+    {*}$owner unlink-group a
+    lappend result [::ttrek::web::user::groups $store bob]
+    {*}$owner link-group a staff
+    ::ttrek::web::user::sync_access $store {} {}
+    lappend result [::ttrek::web::user::groups $store bob] [::ttrek::web::user::rows $store [dict get $tables links]]
+} -cleanup {db_disconnect $db} -result {{TTREK DATA 403} {TTREK DATA 403} {TTREK DATA 403} 1 {} {} {} 1 staff {} {}}
+
+test team-writes {only the team service changes links and derived memberships} -setup {
+    lassign [setup_groups] db tables store
+} -body {
+    set broker [list ::ttrek::web::team::workspace_persist $store $tables {error unexpected}]
+    set blocked 0
+    foreach table {team_workspace_group_links team_workspace_group_members} {
+        foreach operation [list [list db_execute [db_insert $table]] [list db_execute [db_update $table]] \
+                [list db_execute [db_delete $table]] [list db_increment $table {} id]] {
+            try {{*}$broker {*}$operation} trap {TTREK DATA 403} {} {incr blocked}
+        }
+    }
+    set blocked
+} -cleanup {db_disconnect $db} -result 8
+
+::tcltest::cleanupTests

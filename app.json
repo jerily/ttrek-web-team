@@ -1,0 +1,203 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-team",
+  "assetBundles": [
+    "lucide-icons"
+  ],
+  "summary": "Workspace team membership and invitations.",
+  "safeInterp": {
+    "command": "team",
+    "target": "::ttrek::web::team::safe_interp_team",
+    "binding": "instances"
+  },
+  "mount": {
+    "handlerRoutes": true,
+    "command": "::ttrek::web::team::mount",
+    "prefix": {
+      "option": "-prefix",
+      "default": "/",
+      "allowRoot": true
+    },
+    "docs": "README.md",
+    "requires": [
+      "ttrek-web-user"
+    ],
+    "requiresInputs": {
+      "ttrek-web-user": {
+        "anyTrue": ["policy.collect_names", "policy.collect_display_name"]
+      }
+    }
+  },
+  "inputs": {},
+  "router": {
+    "engine": "tpathexp",
+    "strict": true
+  },
+  "callbacks": {
+    "::app::owner_scope": {
+      "arguments": [
+        "request",
+        "user"
+      ],
+      "returns": "Authorized workspace or an empty dictionary.",
+      "summary": "Application policy evaluated inside the safe handler interpreter."
+    },
+    "::app::owner_denied": {
+      "arguments": [
+        "request",
+        "user"
+      ],
+      "returns": "Response for a denied roster edit.",
+      "summary": "Application policy evaluated inside the safe handler interpreter."
+    },
+    "::app::team_roles": {
+      "arguments": [],
+      "returns": "Assignable role-to-label dictionary.",
+      "summary": "Application policy evaluated inside the safe handler interpreter."
+    },
+    "::app::team_workspace": {
+      "arguments": [
+        "workspace",
+        "now"
+      ],
+      "returns": "Workspace name and availability for invitations.",
+      "summary": "Application policy evaluated inside the safe handler interpreter."
+    },
+    "::app::team_home": {
+      "arguments": [
+        "workspace"
+      ],
+      "returns": "Destination after accepting an invitation.",
+      "summary": "Application policy evaluated inside the safe handler interpreter."
+    }
+  },
+  "routerMiddleware": [],
+  "routes": [
+    {
+      "id": "team",
+      "summary": "Show the workspace owner\u2019s team roster and invitations.",
+      "methods": [
+        "GET"
+      ],
+      "path": "/team",
+      "handler": [
+        "::app::team_handler"
+      ],
+      "access": {
+        "signedIn": true
+      },
+      "operations": {
+        "GET": "api/team.json"
+      }
+    },
+    {
+      "id": "team.manage",
+      "summary": "Invite a teammate or change or revoke team access.",
+      "methods": [
+        "POST"
+      ],
+      "path": "/team",
+      "handler": [
+        "::app::manage_team"
+      ],
+      "access": {
+        "signedIn": true
+      },
+      "operations": {
+        "POST": "api/manage-team.json"
+      }
+    },
+    {
+      "id": "invite.code",
+      "summary": "Enter an invitation code or review the workspace after confirming your profile.",
+      "methods": [
+        "GET"
+      ],
+      "path": "/invite",
+      "handler": [
+        "::app::enter_invitation"
+      ],
+      "operations": {"GET": "api/enter-invitation.json"}
+    },
+    {
+      "id": "invite.redeem",
+      "summary": "Verify an emailed code or join after confirming the account profile.",
+      "methods": [
+        "POST"
+      ],
+      "path": "/invite",
+      "handler": [
+        "::app::redeem_invitation"
+      ],
+      "access": {
+        "signedIn": true
+      },
+      "operations": {
+        "POST": "api/redeem-invitation.json"
+      }
+    },
+    {
+      "id": "groups.get",
+      "summary": "Manage account group links for owned workspaces.",
+      "methods": [
+        "GET"
+      ],
+      "path": "/settings/workspace-groups",
+      "handler": [
+        "::app::workspace_groups_widget"
+      ],
+      "access": {
+        "permission": "groups.manage"
+      },
+      "operations": {
+        "GET": "api/group-links.json"
+      }
+    },
+    {
+      "id": "groups.post",
+      "summary": "Assign or clear the account group linked to an owned workspace.",
+      "methods": [
+        "POST"
+      ],
+      "path": "/settings/workspace-groups",
+      "handler": [
+        "::app::save_workspace_group"
+      ],
+      "access": {
+        "permission": "groups.manage"
+      },
+      "operations": {
+        "POST": "api/save-group-link.json"
+      }
+    }
+  ],
+  "widgets": {
+    "namespace": "team",
+    "elements": {
+      "workspace_groups": {
+        "template": "workspace-groups-widget.jinja",
+        "access": {
+          "permission": "groups.manage"
+        },
+        "prepare": [
+          "::ttrek::web::team::workspace_groups_widget",
+          {
+            "bind": "config"
+          }
+        ]
+      }
+    }
+  },
+  "placements": [
+    {
+      "widget": "team/workspace_groups",
+      "into": [
+        "console/admin"
+      ],
+      "display": "detail",
+      "labelKey": "team_ui:workspace_groups",
+      "order": 45
+    }
+  ],
+  "cdn": {"files": ["assets/team.css"]}
+}

@@ -1,0 +1,24 @@
+{% extends "layout-site.jinja" %}
+{% block content %}
+<link rel="stylesheet" href="{{ ttrek_cdn['ttrek-web-team/assets/team.css'] or team_prefix ~ '/_assets/team.css' }}">{% include "widgets.jinja" %}
+<div class="ttrek-team site-width invite-layout">
+  <section class="panel invite-card" aria-labelledby="invite-title">
+    <h1 id="invite-title">{{ widget("team_ui:join_a_workspace") }}</h1>
+    {% if join %}
+    <p><strong>{{ workspace_name }}</strong> · {{ role }}</p>
+    {% else %}
+    <p>{{ widget("team_ui:use_the_code_sent_to_your_verified_email_address") }}</p>
+    {% endif %}
+    <form method="post" action="{{ action }}" class="form-stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% if join %}
+      <input type="hidden" name="join" value="{{ join }}">
+      <button class="button button-primary" type="submit">{{ widget("team_ui:join_workspace") }}</button>
+      {% else %}
+      <label class="field" for="invitation-code">{{ widget("team_ui:invitation_code") }}<input name="code" id="invitation-code" required maxlength="32" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="{{ widget("team_ui:xxxx_xxxx_xxxx") }}"></label>
+      <button class="button button-primary" type="submit">{{ widget("team_ui:continue_to_profile") }}</button>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}
